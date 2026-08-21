@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="description" content="MathCloud Tutorial student portal for WASSCE notes, practice, diagnostics and mock examinations.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Student Portal — MathCloud Tutorial</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .quiz-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+  .timer{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--amber);font-size:16px;}
+  .qnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;}
+  .qnav button{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--bg-alt);color:var(--muted);font-size:12px;cursor:pointer;}
+  .qnav button.answered{border-color:var(--amber);color:var(--amber);}
+  .qnav button.current{background:var(--amber);color:#1a1200;border-color:var(--amber);}
+  .subject-pill{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--border);border-radius:99px;background:var(--surface-2);cursor:pointer;margin:4px 6px 4px 0;font-size:13.5px;font-weight:600;}
+  .subject-pill.active{border-color:var(--amber);color:var(--amber);background:rgba(245,166,35,.08);}
+  .topic-item{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--bg-alt);}
+  .avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--surface-2);border:1px solid var(--border);}
+  .voice-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 12px;}
+  .voice-tools select{max-width:260px;}
+  .qopt{user-select:none;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="flex gap-10">
+    <button class="btn btn-ghost btn-sm" style="display:none" id="menuBtn" onclick="mcToggleSidebar()">☰</button>
+    <div class="brand"><div class="brand-badge"><img src="assets/logo.png" onerror="this.parentElement.textContent='MC'"></div>
+      <div>MathCloud Tutorial<small>Student Portal</small></div></div>
+  </div>
+  <div class="flex gap-10">
+    <span class="badge ok" id="onlineBadge">Online</span>
+    <img class="avatar" src="assets/Marshall.png" onerror="this.style.display='none'">
+  </div>
+</div>
+<div class="sidebar-scrim" onclick="mcToggleSidebar()"></div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <nav>
+      <a class="active" data-tab="dashboard" onclick="showTab('dashboard')">🏠 Dashboard</a>
+      <a data-tab="diagnostics" onclick="showTab('diagnostics')">🧭 Diagnostic Check</a>
+      <a data-tab="practice" onclick="showTab('practice')">📝 Practice &amp; Tests</a>
+      <a data-tab="mock" onclick="showTab('mock')">🎓 Mock Examination</a>
+      <a data-tab="results" onclick="showTab('results')">📊 My Results</a>
+      <a data-tab="explain" onclick="showTab('explain')">📘 Topic Explanations</a>
+      <a data-tab="subscription" onclick="showTab('subscription')">💳 Subscription</a>
+      <a data-tab="profile" onclick="showTab('profile')">👤 Profile</a>
+      <div class="grp">Session</div>
+      <a onclick="logout()">↩ Log out</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="card voice-tools" id="voiceTools">
+      <span>🔊 <b>Read aloud:</b></span>
+      <select id="voiceLanguage" onchange="mcSetSpeechLanguage(this.value)" aria-label="Read aloud language">
+        <option value="en-NG">Nigerian English (English)</option>
+        <option value="en-GB">British English</option>
+        <option value="en-US">American English</option>
+        <option value="ha-NG">Hausa</option>
+        <option value="ig-NG">Igbo</option>
+        <option value="yo-NG">Yorùbá</option>
+      </select>
+      <span id="voiceStatus" class="muted">Best available natural voice on this device</span>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard">
+      <h1 id="greetHead">Good day</h1>
+      <p id="dateLine" class="muted"></p>
+      <div class="card" id="dashSubCard" style="margin-top:10px"></div>
+      <div class="grid grid-3" style="margin-top:14px">
+        <div class="stat"><div class="n" id="statSubjects">–</div><div class="l">Assigned subjects</div></div>
+        <div class="stat"><div class="n" id="statAttempts">–</div><div class="l">Tests completed</div></div>
+        <div class="stat"><div class="n" id="statAvg">–</div><div class="l">Average score</div></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>Quick actions</h2>
+        <div class="flex gap-10" style="flex-wrap:wrap;margin-top:10px">
+          <button class="btn btn-primary" onclick="showTab('diagnostics')">Run diagnostic check</button>
+          <button class="btn btn-ghost" onclick="showTab('practice')">Start practice</button>
+          <button class="btn btn-ghost" onclick="showTab('results')">View my results</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Recent activity</h2>
+        <div id="recentList" class="muted">No attempts yet — take a diagnostic check to get started.</div>
+      </div>
+    </section>
+
+    <!-- DIAGNOSTICS -->
+    <section id="tab-diagnostics" class="hide">
+      <h1>Diagnostic Check</h1>
+      <p>A short, randomised assessment drawn from all your assigned subjects — UCAT-style question rotation, WASSCE curriculum content. Results show your strengths and weak topics so you know exactly what to revise.</p>
+      <div class="card" id="diagIntro">
+        <h3>Before you start</h3>
+        <p style="margin-top:8px">• Questions are pulled at random from every subject/topic assigned to you.<br>• Each question has one correct answer and no going back once submitted, just like the real WASSCE CBT.<br>• Explanations for every question are shown in your results afterwards.</p>
+        <button class="btn btn-primary" style="margin-top:10px" onclick="startDiagnostic()">Start Diagnostic Check</button>
+      </div>
+      <div id="diagQuizArea"></div>
+    </section>
+
+    <!-- PRACTICE -->
+    <section id="tab-practice" class="hide">
+      <h1>Practice &amp; Tests</h1>
+      <div class="card">
+        <h3>1. Choose a subject</h3>
+        <div id="subjectPills"></div>
+      </div>
+      <div class="card hide" id="topicCard">
+        <h3>2. Choose a topic</h3>
+        <div id="topicList"></div>
+      </div>
+      <div class="card hide" id="modeCard">
+        <h3>3. Choose a mode</h3>
+        <div class="grid grid-2" style="margin-top:8px">
+          <div class="card" style="cursor:pointer" onclick="startPractice('practice')">
+            <h3>📖 Practice mode</h3>
+            <p>See the correct answer &amp; full explanation immediately after each question. Best for learning.</p>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="startPractice('test')">
+            <h3>⏱ Timed test mode</h3>
+            <p>UCAT-style timed test, randomised question &amp; option order. Explanations shown at the end.</p>
+          </div>
+        </div>
+      </div>
+      <div id="practiceQuizArea"></div>
+    </section>
+
+    <!-- MOCK EXAMINATION -->
+    <section id="tab-mock" class="hide">
+      <h1>Mock Examination</h1>
+      <p>Mock examinations are the basis of your official MathCloud result. You can take multiple mocks; your best subject performance is used for the result.</p>
+      <div class="card">
+        <div class="grid grid-2">
+          <div>
+            <label>Subject</label>
+            <select id="mockSubject"></select>
+          </div>
+          <div>
+            <label>Number of questions</label>
+            <select id="mockCount"><option>20</option><option>30</option><option>40</option></select>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:14px" onclick="startMockExam()">Start Mock Examination</button>
+      </div>
+      <div id="mockQuizArea"></div>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="tab-results" class="hide">
+      <div class="flex between" style="flex-wrap:wrap;gap:10px">
+        <div><h1>My MathCloud Results</h1><p class="muted">Your official result is generated from mock examinations only.</p></div>
+        <button class="btn btn-primary" onclick="requestOriginalResult()">Request Original Result</button>
+      </div>
+      <div class="card" id="resultSummaryCard"><div class="muted">Loading your result summary…</div></div>
+      <div class="grid grid-3" style="margin-top:14px">
+        <div class="stat"><div class="n" id="activityAttempts">–</div><div class="l">All test attempts</div></div>
+        <div class="stat"><div class="n" id="activityFrequency">–</div><div class="l">Platform frequency</div></div>
+        <div class="stat"><div class="n" id="activityBest">–</div><div class="l">Best mock average</div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Performance by subject</h2>
+        <div class="table-wrap" style="margin-top:10px">
+          <table><thead><tr><th>Subject</th><th>Mock attempts</th><th>Best</th><th>Average</th><th>Latest</th></tr></thead>
+          <tbody id="mockResultsBody"><tr><td colspan="5" class="muted">No mock examination has been completed.</td></tr></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>MathCloud Tutor &amp; Administrator comment</h2>
+        <div id="resultComment" class="mc-note-render">Complete mock examinations to generate your performance comment.</div>
+      </div>
+      <div class="card">
+        <h2>All activity</h2>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Subject / Topic</th><th>Score</th></tr></thead>
+        <tbody id="resultsBody"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- EXPLANATIONS -->
+    <section id="tab-explain" class="hide">
+      <h1>Topic Explanations</h1>
+      <p>Browse concept explanations for every topic assigned to you.</p>
+      <div class="card">
+        <div id="explainSubjectPills"></div>
+      </div>
+      <div id="explainList"></div>
+    </section>
+
+    <!-- SUBSCRIPTION -->
+    <section id="tab-subscription" class="hide">
+      <h1>Subscription</h1>
+      <div class="card">
+        <div class="sub-status">
+          <div>
+            <div id="subStatusBadge" class="badge">–</div>
+            <div class="sub-timer" id="subTimer" style="margin-top:8px">–</div>
+            <div class="muted" id="subPlanLine" style="margin-top:4px;font-size:13px">–</div>
+          </div>
+          <button class="btn btn-primary" onclick="openPlansModal()">Subscribe / Renew</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>How payment works</h3>
+        <p>1. Choose a plan below and confirm.<br>
+           2. Pay the shown amount to the <b>Opay</b> account details provided.<br>
+           3. Send your payment receipt/screenshot to MathCloud Tutorial on WhatsApp.<br>
+           4. Your tutor confirms the payment and your subscription is activated — usually within a few hours.</p>
+      </div>
+      <div class="card">
+        <h3>Payment history</h3>
+        <div id="subHistory" class="muted">No payment requests yet.</div>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="tab-profile" class="hide">
+      <h1>Profile</h1>
+      <div class="card grid grid-2">
+        <div><label>Full name</label><div id="pName" class="mono" style="padding:10px 0">–</div></div>
+        <div><label>Email</label><div id="pEmail" class="mono" style="padding:10px 0">–</div></div>
+      </div>
+      <div class="card">
+        <h3>Assigned subjects</h3>
+        <div id="pSubjects" class="muted" style="margin-top:8px">–</div>
+      </div>
+      <div class="card">
+        <h3>Device</h3>
+        <p>Your account is locked to this device for security. If you get a new phone/PC, ask MathCloud Tutorial to unlock your account.</p>
+        <div id="pDevice" class="mono muted" style="font-size:12.5px">–</div>
+        <button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="mcContactModal('Need to move to a new device? Contact MathCloud Tutorial to unlock your account.')">Request device unlock</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  window.MathJax = { tex: { inlineMath: [['$','$'],['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" id="MathJax-script" async></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="assets/firebase-config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+let STUDENT_ID = mcSession.getStudent();
+let STUDENT = null;
+let SUBJECTS = {};
+if (!STUDENT_ID){ window.location.href = "index.html"; }
+
+document.getElementById("menuBtn").style.display = "inline-flex";
+
+const GATED_TABS = new Set(["diagnostics","practice","explain"]);
+function showTab(name){
+  if (GATED_TABS.has(name) && !mcSubscriptionActive(STUDENT)){
+    document.querySelectorAll("main > section").forEach(s=>s.classList.add("hide"));
+    document.getElementById("tab-"+name).classList.remove("hide");
+    const el = document.getElementById("tab-"+name);
+    el.innerHTML = "";
+    el.appendChild(mcPaywallCard(openPlansModal));
+    document.querySelectorAll(".sidebar nav a[data-tab]").forEach(a=>a.classList.toggle("active", a.dataset.tab===name));
+    document.querySelector(".sidebar").classList.remove("open");
+    document.querySelector(".sidebar-scrim").classList.remove("show");
+    return;
+  }
+  document.querySelectorAll("main > section").forEach(s=>s.classList.add("hide"));
+  document.getElementById("tab-"+name).classList.remove("hide");
+  document.querySelectorAll(".sidebar nav a[data-tab]").forEach(a=>a.classList.toggle("active", a.dataset.tab===name));
+  document.querySelector(".sidebar").classList.remove("open");
+  document.querySelector(".sidebar-scrim").classList.remove("show");
+}
+
+async function logout(){
+  const ok = await mcConfirm("You'll be signed out of this session. Your account stays locked to this device.", {title:"Log out?"});
+  if (ok){ mcSession.clear(); window.location.href = "index.html"; }
+}
+
+async function boot(){
+  const snap = await db.ref("students/"+STUDENT_ID).once("value");
+  if (!snap.exists()){ mcSession.clear(); window.location.href="index.html"; return; }
+  STUDENT = snap.val();
+
+  // Enforce device lock even mid-session (e.g. admin reset, or opened elsewhere)
+  const myDevice = mcDeviceId();
+  if (STUDENT.status === "suspended"){
+    await mcAlert("Your account has been suspended. Please contact MathCloud Tutorial.", {icon:"error", title:"Account suspended"});
+    mcSession.clear(); window.location.href="index.html"; return;
+  }
+  if (STUDENT.deviceId && STUDENT.deviceId !== myDevice){
+    await mcContactModal();
+    mcSession.clear(); window.location.href="index.html"; return;
+  }
+
+  document.getElementById("greetHead").textContent = mcGreeting(STUDENT.name ? STUDENT.name.split(" ")[0] : "");
+  document.getElementById("dateLine").textContent = mcDateStamp();
+  document.getElementById("pName").textContent = STUDENT.name || "–";
+  document.getElementById("pEmail").textContent = STUDENT.email || "–";
+  document.getElementById("pDevice").textContent = (STUDENT.deviceInfo ? `${STUDENT.deviceInfo.name} · last seen ${new Date(STUDENT.deviceInfo.lastSeen).toLocaleString()}` : "–");
+
+  SUBJECTS = {};
+  const assigned = Object.keys(STUDENT.assignedSubjects || {});
+  if (assigned.length) {
+    const snap = await db.ref("subjects").once("value");
+    const allSubjects = snap.val() || {};
+    assigned.forEach(sid=>{
+      const subject = allSubjects[sid];
+      if (subject && subject._deleted !== true) {
+        SUBJECTS[sid] = { ...subject, topics: subject.topics || {} };
+      }
+    });
+  }
+
+  const plansSnap = await db.ref("settings/plans").once("value");
+  PLANS = plansSnap.val() || {};
+
+  renderAssignedSubjects();
+  initMockSubjects();
+  renderPracticeSubjects();
+  renderExplainSubjects();
+  renderSubscriptionUI();
+  loadResults();
+  loadSubscriptionHistory();
+
+  mcInitConnectionWatcher();
+  window.addEventListener("online", ()=>document.getElementById("onlineBadge").className="badge ok");
+  window.addEventListener("online", ()=>document.getElementById("onlineBadge").textContent="Online");
+  window.addEventListener("offline", ()=>{document.getElementById("onlineBadge").className="badge bad";document.getElementById("onlineBadge").textContent="Offline";});
+  setInterval(renderSubscriptionUI, 60000);
+}
+
+/* ---------------- SUBSCRIPTION ---------------- */
+let PLANS = {};
+function renderSubscriptionUI(){
+  const active = mcSubscriptionActive(STUDENT);
+  const remain = mcSubscriptionMsRemaining(STUDENT);
+  const dashCard = document.getElementById("dashSubCard");
+  if (active){
+    dashCard.innerHTML = `
+      <div class="sub-status">
+        <div><span class="badge ok">Subscription active</span>
+          <div class="sub-timer" style="margin-top:6px">${mcFormatDuration(remain)}</div>
+          <div class="muted" style="font-size:12.5px;margin-top:2px">Plan: ${STUDENT.subscription.plan || "—"} · renews/ends ${new Date(STUDENT.subscription.endAt).toLocaleDateString()}</div>
+        </div>
+        <button class="btn btn-ghost" onclick="showTab('subscription')">Manage</button>
+      </div>`;
+  } else {
+    dashCard.innerHTML = `
+      <div class="sub-status">
+        <div><span class="badge bad">No active subscription</span>
+          <p style="margin-top:6px">Subscribe to unlock the diagnostic check, practice tests and topic notes.</p>
+        </div>
+        <button class="btn btn-primary" onclick="openPlansModal()">Subscribe now</button>
+      </div>`;
+  }
+  const badge = document.getElementById("subStatusBadge");
+  if (badge){
+    badge.textContent = active ? "Active" : "Not subscribed";
+    badge.className = "badge " + (active ? "ok" : "bad");
+    document.getElementById("subTimer").textContent = active ? mcFormatDuration(remain) : "—";
+    document.getElementById("subPlanLine").textContent = active ? `Plan: ${STUDENT.subscription.plan} · ends ${new Date(STUDENT.subscription.endAt).toLocaleString()}` : "Subscribe below to get access.";
+  }
+}
+
+function planDiscountLabel(p, cheapestMonthly){
+  const perMonth = p.price / p.months;
+  const save = Math.round((1 - perMonth/cheapestMonthly) * 100);
+  return save > 0 ? `Save ${save}%` : null;
+}
+async function openPlansModal(){
+  const entries = Object.entries(PLANS).sort((a,b)=>a[1].months-b[1].months);
+  if (!entries.length){ await mcAlert("Subscription plans haven't been set up yet. Please contact MathCloud Tutorial.", {icon:"warn"}); return; }
+  const oneMonth = entries.find(([,p])=>p.months===1);
+  const basePerMonth = oneMonth ? oneMonth[1].price : entries[0][1].price/entries[0][1].months;
+  const html = `
+    <div class="grid grid-2">
+      ${entries.map(([id,p])=>{
+        const save = planDiscountLabel(p, basePerMonth);
+        return `<div class="plan-card" onclick="selectPlan('${id}')">
+          ${save ? `<span class="save-badge">${save}</span>` : ""}
+          <h3>${p.label}</h3>
+          <div class="plan-price">₦${p.price.toLocaleString()}</div>
+          <div class="muted" style="font-size:12.5px">${p.months} month${p.months>1?'s':''} · ₦${Math.round(p.price/p.months).toLocaleString()}/month</div>
+        </div>`;
+      }).join("")}
+    </div>`;
+  mcModal({title:"Choose a subscription plan", wide:true, html, actions:[{label:"Cancel", value:false, style:"ghost"}]});
+}
+async function selectPlan(planId){
+  closeMcModal();
+  const p = PLANS[planId];
+  const html = `
+    <p>You're subscribing to <b>${p.label}</b> for <b>₦${p.price.toLocaleString()}</b>.</p>
+    <div class="contact-row"><div class="ic">🏦</div><div><div style="font-weight:600">${MC_PAYMENT.bank} — ${MC_PAYMENT.accountNumber}</div><div class="muted" style="font-size:12.5px">Account name: ${MC_PAYMENT.accountName}</div></div></div>
+    <p style="margin-top:10px;font-size:13px">After paying, tap "I've paid" below — we'll open WhatsApp for you to send your receipt so your tutor can confirm and activate your subscription.</p>
+  `;
+  const v = await mcModal({icon:"info", title:"Pay with Opay", wide:true, html,
+    actions:[{label:"Cancel", value:false, style:"ghost"},{label:"I've paid — send receipt", value:true, style:"primary"}]});
+  if (!v) return;
+  await db.ref("subscriptionRequests").push({
+    studentId: STUDENT_ID, studentName: STUDENT.name, planId, planLabel: p.label,
+    amount: p.price, submittedAt: Date.now(), status: "pending"
+  });
+  const msg = `Hello MathCloud Tutorial, I just paid ₦${p.price.toLocaleString()} for the ${p.label} plan (${STUDENT.name}, ${STUDENT.email}). Attached is my payment receipt.`;
+  window.open(`https://wa.me/${MC_PAYMENT_WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank");
+  await mcAlert("Your subscription request has been submitted. Please send your payment receipt on WhatsApp so your tutor can activate your plan.", {icon:"success", title:"Almost done"});
+  loadSubscriptionHistory();
+}
+const MC_PAYMENT_WHATSAPP = "2348102341648";
+
+async function loadSubscriptionHistory(){
+  const snap = await db.ref("subscriptionRequests").orderByChild("studentId").equalTo(STUDENT_ID).once("value");
+  const val = snap.val() || {};
+  const entries = Object.entries(val).sort((a,b)=>b[1].submittedAt-a[1].submittedAt);
+  const wrap = document.getElementById("subHistory");
+  wrap.innerHTML = entries.length ? entries.map(([id,r])=>`
+    <div class="flex between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <span>${r.planLabel} · ₦${r.amount.toLocaleString()} · ${new Date(r.submittedAt).toLocaleDateString()}</span>
+      <span class="badge ${r.status==='approved'?'ok':r.status==='rejected'?'bad':'warn'}">${r.status}</span>
+    </div>`).join("") : "No payment requests yet.";
+}
+
+function assignedSubjectIds(){
+  return Object.keys(STUDENT.assignedSubjects || {});
+}
+function assignedTopicIds(subjectId){
+  const all = Object.keys((SUBJECTS[subjectId]||{}).topics || {});
+  const assigned = STUDENT.assignedTopics && STUDENT.assignedTopics[subjectId];
+  if (!assigned) return all; // if no topic-level restriction, all topics of the assigned subject are available
+  return Object.keys(assigned);
+}
+
+function renderAssignedSubjects(){
+  const ids = assignedSubjectIds();
+  document.getElementById("statSubjects").textContent = ids.length;
+  document.getElementById("pSubjects").innerHTML = ids.length ? ids.map(id=>`<span class="badge ok" style="margin:3px">${(SUBJECTS[id]||{}).name || id}</span>`).join("") : "No subjects assigned yet — contact your tutor.";
+}
+
+/* ---------------- MOCK EXAMINATION ---------------- */
+function initMockSubjects(){
+  const sel=document.getElementById("mockSubject");
+  if(!sel) return;
+  const ids=assignedSubjectIds();
+  sel.innerHTML=ids.map(id=>`<option value="${id}">${(SUBJECTS[id]||{}).name||id}</option>`).join("");
+}
+async function startMockExam(){
+  const sid=document.getElementById("mockSubject")?.value;
+  const count=Number(document.getElementById("mockCount")?.value||20);
+  if(!sid){ await mcAlert("No assigned subject is available.",{icon:"warn",title:"Mock not available"}); return; }
+  if(![20,30,40].includes(count)){ await mcAlert("The mock question count is invalid. Please select 20, 30 or 40 questions.",{icon:"warn",title:"Invalid mock"}); return; }
+  const topics=assignedTopicIds(sid);
+  if(!topics.length){ await mcAlert("No topics are available for this subject yet.",{icon:"warn",title:"Mock not available"}); return; }
+  const progress=document.getElementById("mockQuizArea");
+  progress.innerHTML=`<div class="card"><div class="spinner"></div><b style="margin-left:8px">Preparing ${count}-question mock examination…</b><p class="muted" style="margin-top:8px">Checking the question bank before the examination starts.</p></div>`;
+  let pool=[];
+  for(const tid of topics){
+    const qs=await fetchQuestions(sid,tid,Math.max(12,Math.ceil(count/topics.length)+8));
+    pool=pool.concat(qs);
+  }
+  // Never silently start a shorter official mock. The configured question count
+  // is part of the official result and must be satisfied exactly.
+  const unique=new Map();
+  pool.forEach(q=>{
+    const key=q.id || (q.subjectId+"::"+q.topicId+"::"+q.question);
+    if(!unique.has(key)) unique.set(key,q);
+  });
+  pool=[...unique.values()];
+  if(pool.length<count){
+    progress.innerHTML="";
+    await mcAlert(`This ${count}-question Mathematics mock cannot start because only ${pool.length} valid question${pool.length===1?" is":"s are"} available in the assigned question bank. Please ask the administrator to add at least ${count} questions.`,{icon:"warn",title:"Not enough questions"});
+    return;
+  }
+  const selected=mcShuffle(pool).slice(0,count);
+  progress.innerHTML="";
+  runQuiz({
+    title:`Mock Examination · ${(SUBJECTS[sid]||{}).name||sid}`,
+    questions:selected,
+    mode:"test", area:"mockQuizArea",
+    meta:{type:"mock",subjectId:sid,mockQuestionCount:count}
+  });
+}
+
+/* ---------------- PRACTICE FLOW ---------------- */
+let selSubject=null, selTopic=null;
+function renderPracticeSubjects(){
+  const wrap = document.getElementById("subjectPills");
+  const ids = assignedSubjectIds();
+  if (!ids.length){ wrap.innerHTML = `<p class="muted">No subjects assigned yet.</p>`; return; }
+  wrap.innerHTML = ids.map(id=>`<span class="subject-pill" data-id="${id}" onclick="pickSubject('${id}')">${(SUBJECTS[id]||{}).name||id}</span>`).join("");
+}
+function pickSubject(id){
+  selSubject = id; selTopic = null;
+  document.querySelectorAll("#subjectPills .subject-pill").forEach(p=>p.classList.toggle("active", p.dataset.id===id));
+  document.getElementById("topicCard").classList.remove("hide");
+  document.getElementById("modeCard").classList.add("hide");
+  document.getElementById("practiceQuizArea").innerHTML = "";
+  const topics = (SUBJECTS[id]||{}).topics || {};
+  const allowed = new Set(assignedTopicIds(id));
+  const list = document.getElementById("topicList");
+  const entries = Object.entries(topics).filter(([tid])=>allowed.has(tid));
+  list.innerHTML = entries.length ? entries.map(([tid,t])=>`
+    <div class="topic-item">
+      <div><b>${t.name}</b></div>
+      <button class="btn btn-sm btn-ghost" onclick="pickTopic('${tid}')">Select</button>
+    </div>`).join("") : `<p class="muted">No topics assigned in this subject yet.</p>`;
+}
+function pickTopic(tid){
+  selTopic = tid;
+  document.querySelectorAll("#topicList .topic-item").forEach(el=>el.style.borderColor="var(--border)");
+  document.getElementById("modeCard").classList.remove("hide");
+  mcToast("Topic selected: " + SUBJECTS[selSubject].topics[tid].name);
+}
+async function startPractice(mode){
+  const qs = await fetchQuestions(selSubject, selTopic, 15);
+  if (!qs.length){ await mcAlert("No questions have been uploaded for this topic yet. Please check back soon.", {icon:"warn", title:"No questions available"}); return; }
+  runQuiz({
+    title: `${SUBJECTS[selSubject].name} · ${SUBJECTS[selSubject].topics[selTopic].name}`,
+    questions: qs, mode, area: "practiceQuizArea",
+    meta: {type:"practice", subjectId:selSubject, topicId:selTopic}
+  });
+}
+
+/* ---------------- DIAGNOSTIC FLOW ---------------- */
+async function startDiagnostic(){
+  const ids=assignedSubjectIds();
+  if(!ids.length){await mcAlert("You have no assigned subjects yet. Contact your tutor to get started.",{icon:"warn"});return;}
+  const intro=document.getElementById("diagIntro");
+  const startBtn=intro.querySelector("button");
+  if(startBtn){startBtn.disabled=true;startBtn.innerHTML='<span class="spinner"></span> Loading diagnostic…';}
+  const progress=document.getElementById("diagLoading")||document.createElement("div");
+  progress.id="diagLoading"; progress.className="badge warn"; progress.style.marginLeft="8px"; progress.textContent="Preparing questions…";
+  if(!progress.parentNode) intro.querySelector("h3")?.after(progress);
+  try{
+    let pool=[];
+    let done=0,total=ids.reduce((n,sid)=>n+assignedTopicIds(sid).length,0);
+    for(const sid of ids){
+      for(const tid of assignedTopicIds(sid)){
+        const qs=await fetchQuestions(sid,tid,6);
+        pool=pool.concat(qs); done++;
+        progress.textContent=`Loading diagnostic… ${done}/${total} topics`;
+      }
+    }
+    if(!pool.length){await mcAlert("No questions have been uploaded yet. Please check back soon.",{icon:"warn",title:"No questions available"});return;}
+    const set=mcShuffle(pool).slice(0,Math.min(20,pool.length));
+    intro.classList.add("hide");
+    runQuiz({title:"Diagnostic Check",questions:set,mode:"test",area:"diagQuizArea",meta:{type:"diagnostic"},onFinish:()=>{intro.classList.remove("hide");}});
+  }finally{
+    if(startBtn){startBtn.disabled=false;startBtn.textContent="Start Diagnostic Check";}
+    progress.remove();
+  }
+}
+
+/* ---------------- Question fetch ---------------- */
+async function fetchQuestions(subjectId, topicId, limit){
+  const snap = await db.ref(`questions/${subjectId}/${topicId}`).once("value");
+  const val = snap.val() || {};
+  const arr = Object.entries(val).map(([id,q])=>({id, subjectId, topicId, ...q}));
+  return mcShuffle(arr).slice(0, limit);
+}
+
+/* ---------------- Generic quiz runner (UCAT-style: randomised Qs & options) ---------------- */
+function runQuiz({title, questions, mode, area, meta, onFinish}){
+  const state = { i:0, answers:new Array(questions.length).fill(null), start:Date.now(), seconds: mode==="test" ? questions.length*60 : null };
+  const shuffled = questions.map(q=>{
+    const opts = mcGetQuestionOptions(q);
+    const correct = mcNormalizeCorrect(q.correct, opts);
+    return {...q, correct, opts: mcShuffle(opts)};
+  }).filter(q=>q.question && q.opts.length >= 2);
+  const el = document.getElementById(area);
+  window.__mcActiveQuizQuestions = shuffled;
+  let timerHandle = null;
+
+  function render(){
+    const q = shuffled[state.i];
+    const answered = state.answers[state.i];
+    el.innerHTML = `
+      <div class="card">
+        <div class="quiz-top">
+          <div><b>${title}</b> <span class="muted">· Question ${state.i+1} of ${shuffled.length}</span></div>
+          ${mode==="test" ? `<div class="timer mono" id="timerDisp">--:--</div>` : ""}
+        </div>
+        <div class="qcard">
+          <div class="flex between" style="align-items:flex-start;gap:10px">
+            <p id="qTextEl" style="color:var(--text);font-size:15.5px;font-weight:500;flex:1">${mcEscape(q.question || "")}</p>
+            <button class="readaloud-btn" id="raBtn" onclick="mcSpeakQuestion(${state.i}, this)">🔊 Read aloud</button>
+          </div>
+          <div id="optsWrap">
+            ${q.opts.map(o=>`
+              <div class="qopt ${answered && answered.key===o.key ? 'selected':''} ${mode==='practice' && answered && o.key===q.correct ? 'correct':''} ${mode==='practice' && answered && answered.key===o.key && o.key!==q.correct ? 'incorrect':''}"
+                   onclick="quizSelect(${state.i}, '${o.key}')">
+                <div class="letter">${o.key}</div><div>${mcEscape(o.text || "")}</div>
+              </div>`).join("")}
+          </div>
+          ${(mode==='practice' && answered) ? `<div class="card" style="margin-top:10px;background:var(--bg-alt)"><b>${answered.key===q.correct?'✅ Correct':'❌ Incorrect — correct answer: '+q.correct}</b><p style="margin-top:6px">${q.explanation || 'No explanation provided.'}</p></div>` : ""}
+        </div>
+        <div class="flex between" style="margin-top:14px">
+          <button class="btn btn-ghost" onclick="quizNav(-1)" ${state.i===0?'disabled':''}>Previous</button>
+          ${state.i < shuffled.length-1 ? `<button class="btn btn-primary" onclick="quizNav(1)">Next</button>` : `<button class="btn btn-primary" onclick="quizSubmit()">Submit</button>`}
+        </div>
+        <div class="qnav">
+          ${shuffled.map((_,idx)=>`<button class="${state.answers[idx]?'answered':''} ${idx===state.i?'current':''}" onclick="quizGoto(${idx})">${idx+1}</button>`).join("")}
+        </div>
+      </div>`;
+    mcTypeset(el);
+  }
+  window.quizSelect = (idx, key)=>{
+    state.answers[idx] = { key, correct: key === shuffled[idx].correct };
+    render();
+  };
+  window.quizNav = (d)=>{ state.i = Math.max(0, Math.min(shuffled.length-1, state.i+d)); render(); };
+  window.quizGoto = (idx)=>{ state.i = idx; render(); };
+  window.quizSubmit = async ()=>{
+    const unanswered = state.answers.filter(a=>!a).length;
+    if (unanswered>0){
+      const cont = await mcConfirm(`You have ${unanswered} unanswered question(s). Submit anyway?`, {title:"Submit test?"});
+      if (!cont) return;
+    }
+    clearInterval(timerHandle);
+    finishQuiz();
+  };
+
+  async function finishQuiz(){
+    const total = shuffled.length;
+    let correct = 0;
+    const breakdown = {};
+    const answers = shuffled.map((q,idx)=>{
+      const a = state.answers[idx];
+      const isCorrect = a && a.correct;
+      if (isCorrect) correct++;
+      const key = q.subjectId+"::"+q.topicId;
+      breakdown[key] = breakdown[key] || {correct:0,total:0,subjectId:q.subjectId,topicId:q.topicId};
+      breakdown[key].total++;
+      if (isCorrect) breakdown[key].correct++;
+      return { question:q.question, options:q.opts, correctKey:q.correct, selectedKey:a?a.key:null, isCorrect:!!isCorrect, explanation:q.explanation||"", subjectId:q.subjectId, topicId:q.topicId };
+    });
+    const scorePct = Math.round((correct/total)*100);
+    const finishedAt=Date.now();
+    const record = {
+      type: meta.type,
+      subjectId: meta.subjectId||null,
+      topicId: meta.topicId||null,
+      isOfficialMock: meta.type==="mock",
+      mockQuestionCount: meta.type==="mock" ? Number(meta.mockQuestionCount||total) : null,
+      score: correct,
+      total,
+      scorePct,
+      startedAt: state.start,
+      finishedAt,
+      completed: true,
+      breakdown,
+      answers,
+      studentId: STUDENT_ID,
+      studentName: STUDENT?.name||"",
+      _writerToken: mcSession.getStudentSession()?.token || ""
+    };
+    if(meta.type==="mock") record.mockVersion="1";
+    const ref = await db.ref(`results/${STUDENT_ID}`).push(record);
+
+    const weak = Object.values(breakdown).filter(b=>b.total>0 && (b.correct/b.total) < 0.6)
+      .map(b=>(SUBJECTS[b.subjectId]||{}).name + " → " + ((SUBJECTS[b.subjectId]||{}).topics||{})[b.topicId]?.name);
+    el.innerHTML = "";
+    await mcModal({
+      icon: scorePct>=70?"success":scorePct>=40?"warn":"error",
+      title: "Results: " + scorePct + "%",
+      wide:true,
+      html: `
+        <p style="margin-top:6px">You scored <b>${correct} / ${total}</b>.</p>
+        ${weak.length ? `<div class="card" style="margin-top:10px;background:var(--bg-alt)"><b>Topics to revise</b><p style="margin-top:6px">${weak.filter(Boolean).join(", ")}</p></div>` : `<div class="card" style="margin-top:10px;background:var(--bg-alt)">Strong performance across all topics tested. 🎉</div>`}
+      `,
+      actions:[{label:"Review answers", value:"review", style:"ghost"}, {label:"Done", value:"done", style:"primary"}]
+    }).then(v=>{ if (v==="review") reviewAnswers(answers); });
+    loadResults(); renderAssignedSubjects();
+    if (onFinish) onFinish();
+  }
+
+  if (mode==="test"){
+    let remain = state.seconds;
+    timerHandle = setInterval(()=>{
+      remain--;
+      const d = document.getElementById("timerDisp");
+      if (d) d.textContent = String(Math.floor(remain/60)).padStart(2,'0')+":"+String(remain%60).padStart(2,'0');
+      if (remain<=0){ clearInterval(timerHandle); quizSubmit(); }
+    }, 1000);
+  }
+  render();
+}
+
+function reviewAnswers(answers){
+  const html = answers.map((a,i)=>`
+    <div class="qcard" style="margin-bottom:10px">
+      <b>Q${i+1}.</b> ${a.question}
+      <div style="margin-top:8px">
+        ${a.options.map(o=>`<div class="qopt ${o.key===a.correctKey?'correct':''} ${o.key===a.selectedKey && o.key!==a.correctKey?'incorrect':''}"><div class="letter">${o.key}</div><div>${mcEscape(o.text || "")}</div></div>`).join("")}
+      </div>
+      <div class="muted" style="margin-top:6px;font-size:13px"><b>Explanation:</b> ${a.explanation||"—"}</div>
+    </div>`).join("");
+  mcModal({title:"Answer review", wide:true, html, actions:[{label:"Close", value:true, style:"primary"}]});
+  setTimeout(()=>mcTypeset(document.getElementById("mc-modal-box")), 50);
+}
+
+function isCompletedMockResult(r){
+  if(!r || typeof r!=="object") return false;
+  const type=String(r.type||r.assessmentType||r.examType||"").toLowerCase();
+  const official=r.isOfficialMock===true || r.isOfficialMock==="true";
+  const total=Number(r.total);
+  const score=Number(r.score);
+  const pct=Number(r.scorePct);
+  return (type==="mock" || official) && r.completed!==false && Number.isFinite(total) && total>0 && Number.isFinite(score) && score>=0 && score<=total && Number.isFinite(pct) && pct>=0 && pct<=100 && !!r.finishedAt;
+}
+
+/* ---------------- Results tab ---------------- */
+async function loadResults(){
+  const snap = await db.ref("results/"+STUDENT_ID).once("value");
+  const val = snap.val() || {};
+  const entries = Object.entries(val).sort((a,b)=>(b[1].finishedAt||0)-(a[1].finishedAt||0));
+  document.getElementById("statAttempts").textContent = entries.length;
+  const avg = entries.length ? Math.round(entries.reduce((s,[,r])=>s+(Number(r.scorePct)||0),0)/entries.length) : 0;
+  document.getElementById("statAvg").textContent = entries.length ? avg+"%" : "–";
+
+  const body=document.getElementById("resultsBody");
+  body.innerHTML=entries.length ? entries.map(([id,r])=>`
+    <tr><td class="muted">${r.finishedAt?new Date(r.finishedAt).toLocaleDateString():"—"}</td>
+    <td><span class="badge">${r.type||"test"}</span></td>
+    <td>${r.subjectId ? (((SUBJECTS[r.subjectId]||{}).name||r.subjectId) + (r.topicId ? (" · " + (((SUBJECTS[r.subjectId]||{}).topics||{})[r.topicId]?.name||"")) : "")) : "All assigned subjects"}</td>
+    <td><b>${Number(r.scorePct)||0}%</b> <span class="muted">(${r.score||0}/${r.total||0})</span></td></tr>`).join("") :
+    `<tr><td colspan="4" class="muted">No attempts yet.</td></tr>`;
+
+  const mocks=entries.filter(([,r])=>isCompletedMockResult(r));
+  const bySubject={};
+  mocks.forEach(([,r])=>{
+    const sid=r.subjectId||"unknown";
+    const b=bySubject[sid] ||= {attempts:0,sum:0,best:0,last:0};
+    const pct=Number(r.scorePct)||0;
+    b.attempts++; b.sum+=pct; b.best=Math.max(b.best,pct); b.last=Math.max(b.last,r.finishedAt||0);
+  });
+  const mockRows=Object.entries(bySubject);
+  document.getElementById("mockResultsBody").innerHTML=mockRows.length ? mockRows.map(([sid,b])=>`
+    <tr><td><b>${(SUBJECTS[sid]||{}).name||sid}</b></td><td>${b.attempts}</td>
+    <td><b>${b.best}%</b></td><td>${Math.round(b.sum/b.attempts)}%</td>
+    <td class="muted">${b.last?new Date(b.last).toLocaleDateString():"—"}</td></tr>`).join("") :
+    `<tr><td colspan="5" class="muted">Take at least one Mock Examination to generate your official result.</td></tr>`;
+
+  const activeDays=new Set(entries.filter(([,r])=>r.finishedAt).map(([,r])=>new Date(r.finishedAt).toISOString().slice(0,10)));
+  const activeWeeks=new Set(entries.filter(([,r])=>r.finishedAt).map(([,r])=>{const d=new Date(r.finishedAt);const one=new Date(d.getFullYear(),0,1);return d.getFullYear()+"-W"+Math.ceil((((d-one)/86400000)+one.getDay()+1)/7);}));
+  const activeMonths=new Set(entries.filter(([,r])=>r.finishedAt).map(([,r])=>{const d=new Date(r.finishedAt);return d.getFullYear()+"-"+(d.getMonth()+1);}));
+  const frequency=activeDays.size>=20?"Daily":activeWeeks.size>=4?"Weekly":activeMonths.size>=2?"Monthly":activeDays.size>=2?"Occasional":"Rare";
+  const bestAvg=mockRows.length?Math.round(mockRows.reduce((s,[,b])=>s+b.best,0)/mockRows.length):0;
+  document.getElementById("activityAttempts").textContent=entries.length;
+  document.getElementById("activityFrequency").textContent=frequency;
+  document.getElementById("activityBest").textContent=mockRows.length?bestAvg+"%":"–";
+
+  let comment="Complete at least one full mock examination to generate your performance comment.";
+  if(mockRows.length){
+    const overall=bestAvg;
+    const comments=[
+      [90,"Outstanding performance. You are demonstrating excellent mastery and strong examination readiness. Maintain this standard and continue challenging yourself."],
+      [80,"Excellent performance. Your results show strong understanding and very good examination readiness. Continue practising weaker areas to maintain consistency."],
+      [70,"Very good performance. You have a solid foundation and are progressing well. Regular revision can help move your strongest subjects even higher."],
+      [60,"Good developing performance. Your foundation is encouraging, but consistent practice and focused revision are needed for stronger examination confidence."],
+      [50,"Fair performance. You are making progress, but several areas require more attention. Use the notes, diagnostics and practice tests regularly."],
+      [40,"Developing performance. More structured revision is recommended. Concentrate on weak topics and complete additional practice before the next mock."],
+      [30,"Below the expected level at present. Increase your practice frequency and review explanations carefully before attempting another mock."],
+      [20,"Significant improvement is needed. Build your understanding topic by topic and use frequent practice sessions to strengthen your foundation."],
+      [10,"Very limited mastery is currently demonstrated. Start with the assigned notes and diagnostic feedback, then practise consistently before retesting."],
+      [0,"Your current mock performance requires substantial preparation. Follow the MathCloud learning materials carefully and seek tutor guidance where necessary."]
+    ];
+    comment=(comments.find(x=>overall>=x[0])||comments[comments.length-1])[1];
+  }
+  document.getElementById("resultComment").textContent=comment;
+
+  const card=document.getElementById("resultSummaryCard");
+  if(!mocks.length){
+    card.innerHTML=`<div class="modal-icon warn">!</div><h2>Official result not yet available</h2><p>Your MathCloud result can only be generated after you take Mock Examination(s). Multiple attempts are encouraged; the best performance for each subject is used.</p>`;
+  }else{
+    const overall=bestAvg;
+    card.innerHTML=`<div class="result-brand"><img src="assets/logo.png" alt="MathCloud Tutorial"><div><b>MathCloud Tutorial</b><span>WASSCE Performance Result</span></div></div>
+      <div class="result-score"><span>${overall}%</span><small>Best mock subject average</small></div>
+      <p class="muted">Based on ${mocks.length} mock examination attempt${mocks.length===1?"":"s"}. Your official result uses the best recorded mock performance for each subject.</p>`;
+  }
+}
+async function requestOriginalResult(){
+  const snap=await db.ref("results/"+STUDENT_ID).once("value");
+  const v=snap.val()||{};
+  const attempts=Object.values(v).filter(isCompletedMockResult);
+  if(!attempts.length){ await mcAlert("You must complete at least one full Mock Examination before requesting an original MathCloud result. A 20-question mock counts as one completed mock when all 20 questions have been submitted.",{icon:"warn",title:"Result not ready"}); return; }
+  const existing=await db.ref("resultRequests").orderByChild("studentId").equalTo(STUDENT_ID).once("value");
+  const already=Object.values(existing.val()||{}).find(r=>r.status==="pending");
+  if(already){ await mcAlert("You already have a pending Original Result request. The administrator will review it shortly.",{icon:"warn",title:"Request already submitted"}); return; }
+  const ref=db.ref("resultRequests").push();
+  await ref.set({studentId:STUDENT_ID,studentName:STUDENT.name,studentEmail:STUDENT.email,requestedAt:Date.now(),status:"pending",mockCount:attempts.length,_studentToken:mcSession.getStudentSession()?.token||""});
+  await mcAlert("Your request for an original MathCloud result has been submitted. The administrator can review and issue the official result.",{icon:"success",title:"Request submitted"});
+}
+
+/* ---------------- Explanations tab ---------------- */
+function renderExplainSubjects(){
+  const ids=assignedSubjectIds();
+  const wrap=document.getElementById("explainSubjectPills");
+  wrap.innerHTML=ids.map(id=>`<span class="subject-pill" data-id="${id}" onclick="renderExplainTopics('${id}')">${(SUBJECTS[id]||{}).name||id}</span>`).join("")||`<p class="muted">No subjects assigned yet.</p>`;
+  if(ids.length) renderExplainTopics(ids[0]);
+}
+function renderExplainTopics(sid){
+  document.querySelectorAll("#explainSubjectPills .subject-pill").forEach(p=>p.classList.toggle("active",p.dataset.id===sid));
+  const topics=(SUBJECTS[sid]||{}).topics||{};
+  const allowed=new Set(assignedTopicIds(sid));
+  const entries=Object.entries(topics).filter(([tid])=>allowed.has(tid));
+  const list=document.getElementById("explainList");
+  list.innerHTML=`
+    <div class="card">
+      <label>Search topics</label>
+      <input id="topicSearch" placeholder="Search ${entries.length} topics…" oninput="filterNoteTopics()">
+    </div>
+    <div id="topicAccordionList">
+      ${entries.map(([tid,t])=>`
+        <details class="topic-accordion" data-topic-name="${String(t.name||"").toLowerCase()}">
+          <summary>${t.name}</summary>
+          <article class="mc-note-render">
+            <div class="result-brand"><img src="assets/logo.png" alt="MathCloud Tutorial"><div><b>MathCloud Tutorial</b><span>WASSCE Tutorial Note · ${(SUBJECTS[sid]||{}).name||sid}</span></div></div>
+            <div style="margin-top:14px">${formatSeedNote(t.explanation||"No notes added yet for this topic.")}</div>
+            <button class="readaloud-btn" onclick="mcSpeak(this.closest('article').innerText,this)">🔊 Read aloud</button>
+          </article>
+        </details>`).join("")}
+    </div>`;
+  mcTypeset(list);
+}
+function filterNoteTopics(){
+  const q=(document.getElementById("topicSearch")?.value||"").toLowerCase().trim();
+  document.querySelectorAll("#topicAccordionList .topic-accordion").forEach(el=>{
+    el.style.display=!q || el.dataset.topicName.includes(q)?"":"none";
+  });
+}
+function formatSeedNote(text){
+  return String(text).split(/\n\s*\n/).map(p=>`<p>${p.replace(/\n/g,"<br>")}</p>`).join("");
+}
+
+boot();
+</script>
+</body>
+</html>

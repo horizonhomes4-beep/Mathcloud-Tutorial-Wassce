@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First-time setup — MathCloud Tutorial</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg);}
+  .card{max-width:440px;width:100%;}
+  .existing-admin{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg-alt);border:1px solid var(--border);border-radius:12px;margin:14px 0 4px;}
+  .existing-admin .av{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--amber),#c9820f);color:#1a1200;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Admin setup</h1>
+  <div id="checkArea" class="muted"><span class="spinner"></span> Checking for an existing admin account…</div>
+
+  <div id="existingArea" class="hide">
+    <p>An admin account already exists for this deployment — setup can only run once.</p>
+    <div class="existing-admin">
+      <div class="av" id="exAvatar">M</div>
+      <div><div style="font-weight:600" id="exName"></div><div class="muted" style="font-size:12.5px" id="exEmail"></div></div>
+    </div>
+    <a class="btn btn-primary btn-block" style="margin-top:16px" href="index.html">Go to login</a>
+    <p class="muted" style="font-size:12px;margin-top:10px">Forgotten the admin password? There's no reset flow without a server — you'd need to clear <span class="mono">admins</span> and <span class="mono">settings/adminInfo</span> / <span class="mono">settings/adminIndex</span> directly in the Firebase console, then reload this page.</p>
+  </div>
+
+  <div id="formArea" class="hide">
+    <p>This creates the <b>one and only</b> admin account for this deployment, stored in the Realtime Database (no Firebase Authentication involved — nothing to go down). It only works once; reload this page afterwards and it will show the account above instead.</p>
+    <label>Admin name</label><input id="name" value="Marshall Jacob">
+    <label>Admin email</label><input id="email" value="marshall12340@gmail.com">
+    <label>Password</label><input id="password" type="password" placeholder="Use a long, random passphrase">
+    <p class="muted" style="font-size:12px;margin-top:-4px">There's no login rate-limiting without a real auth server, so this password is the entire barrier — the longer and more random, the better.</p>
+    <button class="btn btn-primary btn-block" style="margin-top:14px" id="createBtn" onclick="createAdmin()">Create admin account</button>
+  </div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="assets/firebase-config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+async function check(){
+  try{
+    const snap = await db.ref("settings/adminInfo").once("value");
+    document.getElementById("checkArea").classList.add("hide");
+    if (snap.exists()){
+      const info = snap.val();
+      document.getElementById("exName").textContent = info.name || "Admin";
+      document.getElementById("exEmail").textContent = info.email || "";
+      document.getElementById("exAvatar").textContent = (info.name||"M").trim().charAt(0).toUpperCase();
+      document.getElementById("existingArea").classList.remove("hide");
+    } else {
+      document.getElementById("formArea").classList.remove("hide");
+    }
+  }catch(err){
+    document.getElementById("checkArea").innerHTML = "Couldn't reach MathCloud servers to check setup status. Check your connection and reload.";
+  }
+}
+
+async function createAdmin(){
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim().toLowerCase();
+  const password = document.getElementById("password").value;
+  if (!name || !email || !password){ await mcAlert("Fill in all fields.", {icon:"error"}); return; }
+  if (password.length < 8){ await mcAlert("Use at least 8 characters — longer and random is much safer here since there's no login throttling.", {icon:"warn", title:"Weak password"}); return; }
+  const btn = document.getElementById("createBtn");
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Creating…';
+  try{
+    const passwordHash = await mcHash(password);
+    const adminId = db.ref().push().key;
+
+    // One atomic multi-location write — either all three land or none do, so a
+    // dropped connection mid-setup can't leave an orphaned half-created admin.
+    // Each path's own rule still independently requires settings/adminInfo to
+    // not exist yet (see database.rules.json) — that's what makes this a
+    // genuine one-time bootstrap, same guarantee the old adminUids flag gave you.
+    await db.ref().update({
+      ["admins/" + adminId]: { name, email, passwordHash, createdAt: Date.now() },
+      ["settings/adminIndex/" + mcDbKey(email)]: adminId,
+      ["settings/adminInfo"]: { name, email }
+    });
+
+    document.body.innerHTML = `<div class="card"><h1>✅ Admin account created</h1><p>You can now log in from the main login page.</p><a class="btn btn-primary btn-block" href="index.html">Go to login</a></div>`;
+  }catch(err){
+    await mcAlert("Could not create the admin account — someone may have completed setup a moment ago. Reload this page.", {icon:"error", title:"Setup failed"});
+    btn.disabled = false; btn.textContent = "Create admin account";
+  }
+}
+check();
+</script>
+</body>
+</html>

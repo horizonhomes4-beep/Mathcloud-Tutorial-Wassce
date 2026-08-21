@@ -1,0 +1,475 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      ".read": false,
+      "$adminId": {
+        ".write": "(!root.child('settings/adminInfo').exists()) || (newData.exists() && newData.child('_writerId').val() != null && newData.child('_writerToken').val() != null && root.child('adminSessions').child(newData.child('_writerId').val()).child('token').val() == newData.child('_writerToken').val() && root.child('adminSessions').child(newData.child('_writerId').val()).child('expiresAt').val() > now)",
+        ".validate": "newData.hasChildren(['name','email','passwordHash'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length < 100"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length < 150"
+        },
+        "passwordHash": {
+          ".validate": "newData.isString() && newData.val().length == 64"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "_writerId": {
+          ".validate": "newData.isString()"
+        },
+        "_writerToken": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "adminSessions": {
+      "$adminId": {
+        ".read": false,
+        ".write": "newData.exists() && ( (newData.child('attemptHash').val() != null && newData.child('attemptHash').val() == root.child('admins').child($adminId).child('passwordHash').val()) || (newData.child('_writerToken').val() != null && root.child('adminSessions').child($adminId).child('token').val() == newData.child('_writerToken').val()) )",
+        ".validate": "newData.hasChildren(['token','expiresAt'])",
+        "token": {
+          ".validate": "newData.isString() && newData.val().length >= 20"
+        },
+        "expiresAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "deviceInfo": {
+          "$other": {
+            ".validate": true
+          }
+        },
+        "attemptHash": {
+          ".validate": "newData.isString() && newData.val().length == 64"
+        },
+        "_writerToken": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "students": {
+      ".read": "query.orderByChild == 'email'",
+      "$studentId": {
+        ".write": "(newData.exists() && newData.child('_writerId').val() != null && newData.child('_writerToken').val() != null && root.child('adminSessions').child(newData.child('_writerId').val()).child('token').val() == newData.child('_writerToken').val() && root.child('adminSessions').child(newData.child('_writerId').val()).child('expiresAt').val() > now) || (!newData.exists() && data.child('_deleted').val() == true) || (data.exists() && newData.child('name').val() == data.child('name').val() && newData.child('email').val() == data.child('email').val() && newData.child('passwordHash').val() == data.child('passwordHash').val() && newData.child('status').val() == data.child('status').val() && newData.child('assignedSubjects').val() == data.child('assignedSubjects').val() && newData.child('assignedTopics').val() == data.child('assignedTopics').val() && newData.child('subscription').val() == data.child('subscription').val() && newData.child('createdAt').val() == data.child('createdAt').val())",
+        ".validate": "newData.hasChildren(['name','email'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length < 150"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length < 150"
+        },
+        "status": {
+          ".validate": "newData.val() == 'active' || newData.val() == 'suspended'"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "lastLogin": {
+          ".validate": "newData.isNumber()"
+        },
+        "assignedSubjects": {
+          "$sid": {
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "assignedTopics": {
+          "$sid": {
+            "$tid": {
+              ".validate": "newData.isBoolean()"
+            }
+          }
+        },
+        "subscription": {
+          "status": {
+            ".validate": "newData.val() == 'active' || newData.val() == 'none' || newData.val() == 'expired'"
+          },
+          "plan": {
+            ".validate": "newData.isString()"
+          },
+          "startAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "endAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "history": true,
+          "$other": {
+            ".validate": false
+          }
+        },
+        "deviceId": {
+          ".validate": "newData.isString() || newData.val() == null"
+        },
+        "deviceInfo": {
+          "name": {
+            ".validate": "newData.isString()"
+          },
+          "ua": {
+            ".validate": "newData.isString()"
+          },
+          "platform": {
+            ".validate": "newData.isString()"
+          },
+          "lastSeen": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "_deleted": {
+          ".validate": "newData.isBoolean()"
+        },
+        "_writerId": {
+          ".validate": "newData.isString()"
+        },
+        "_writerToken": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        },
+        "passwordChangedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        ".indexOn": [
+          "email"
+        ]
+      },
+      ".indexOn": [
+        "email"
+      ]
+    },
+    "settings": {
+      "adminInfo": {
+        ".read": true,
+        ".write": "(!data.exists() && newData.hasChildren(['name','email'])) || (newData.exists() && newData.child('_writerId').val() != null && newData.child('_writerToken').val() != null && root.child('adminSessions').child(newData.child('_writerId').val()).child('token').val() == newData.child('_writerToken').val() && root.child('adminSessions').child(newData.child('_writerId').val()).child('expiresAt').val() > now)",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length < 100"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length < 150"
+        },
+        "_writerId": {
+          ".validate": "newData.isString()"
+        },
+        "_writerToken": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "adminIndex": {
+        "$emailKey": {
+          ".read": true,
+          ".write": "!data.exists() && !root.child('settings/adminInfo').exists() && newData.isString()"
+        }
+      },
+      "plans": {
+        ".read": true,
+        "$planId": {
+          ".write": "(newData.exists() && newData.child('_writerId').val() != null && newData.child('_writerToken').val() != null && root.child('adminSessions').child(newData.child('_writerId').val()).child('token').val() == newData.child('_writerToken').val() && root.child('adminSessions').child(newData.child('_writerId').val()).child('expiresAt').val() > now) || (!newData.exists() && data.child('_deleted').val() == true)",
+          "label": {
+            ".validate": "newData.isString() && newData.val().length < 60"
+          },
+          "months": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
+          },
+          "price": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "_deleted": {
+            ".validate": "newData.isBoolean()"
+          },
+          "_writerId": {
+            ".validate": "newData.isString()"
+          },
+          "_writerToken": {
+            ".validate": "newData.isString()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "studentIndex": {
+        "$emailKey": {
+          ".read": true,
+          ".write": "(newData.exists() && newData.child('_writerId').val() != null && newData.child('_writerToken').val() != null && root.child('adminSessions').child(newData.child('_writerId').val()).child('token').val() == newData.child('_writerToken').val() && root.child('adminSessions').child(newData.child('_writerId').val()).child('expiresAt').val() > now) || (!data.exists() && root.child('settings/adminInfo').exists())",
+          ".validate": "newData.isString()"
+        }
+      }
+    },
+    "subscriptionRequests": {
+      ".read": true,
+      ".indexOn": [
+        "studentId",
+        "status"
+      ],
+      "$requestId": {
+        ".read": true,
+        ".write": "(!data.exists() && newData.child('status').val() == 'pending' && newData.child('_writerId').val() == null) || (newData.exists() && newData.child('_writerId').val() != null && newData.child('_writerToken').val() != null && root.child('adminSessions').child(newData.child('_writerId').val()).child('token').val() == newData.child('_writerToken').val() && root.child('adminSessions').child(newData.child('_writerId').val()).child('expiresAt').val() > now)",
+        ".validate": "newData.hasChildren(['studentId','planId','submittedAt','status'])",
+        "studentId": {
+          ".validate": "newData.isString()"
+        },
+        "studentName": {
+          ".validate": "newData.isString()"
+        },
+        "planId": {
+          ".validate": "newData.isString()"
+        },
+        "planLabel": {
+          ".validate": "newData.isString()"
+        },
+        "amount": {
+          ".validate": "newData.isNumber()"
+        },
+        "submittedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "status": {
+          ".validate": "newData.val() == 'pending' || newData.val() == 'approved' || newData.val() == 'rejected'"
+        },
+        "reviewedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "_writerId": {
+          ".validate": "newData.isString()"
+        },
+        "_writerToken": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "subjects": {
+      ".read": true,
+      "$subjectId": {
+        ".write": "(newData.exists() && newData.child('_writerId').val() != null && newData.child('_writerToken').val() != null && root.child('adminSessions').child(newData.child('_writerId').val()).child('token').val() == newData.child('_writerToken').val() && root.child('adminSessions').child(newData.child('_writerId').val()).child('expiresAt').val() > now) || (!newData.exists() && data.child('_deleted').val() == true)",
+        ".validate": "newData.hasChildren(['name'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length < 100"
+        },
+        "category": {
+          ".validate": "newData.isString()"
+        },
+        "isPractical": {
+          ".validate": "newData.isBoolean()"
+        },
+        "topics": {
+          "$topicId": {
+            "name": {
+              ".validate": "newData.isString() && newData.val().length < 150"
+            },
+            "explanation": {
+              ".validate": "newData.isString() && newData.val().length < 20000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "_deleted": {
+          ".validate": "newData.isBoolean()"
+        },
+        "_writerId": {
+          ".validate": "newData.isString()"
+        },
+        "_writerToken": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "questions": {
+      ".read": true,
+      "$subjectId": {
+        "$topicId": {
+          "$questionId": {
+            ".write": "(newData.exists() && newData.child('_writerId').val() != null && newData.child('_writerToken').val() != null && root.child('adminSessions').child(newData.child('_writerId').val()).child('token').val() == newData.child('_writerToken').val() && root.child('adminSessions').child(newData.child('_writerId').val()).child('expiresAt').val() > now) || (!newData.exists() && data.child('_deleted').val() == true)",
+            ".validate": "newData.hasChildren(['question','correct'])",
+            "question": {
+              ".validate": "newData.isString() && newData.val().length < 3000"
+            },
+            "optionA": {
+              ".validate": "newData.isString() && newData.val().length < 1000"
+            },
+            "optionB": {
+              ".validate": "newData.isString() && newData.val().length < 1000"
+            },
+            "optionC": {
+              ".validate": "newData.isString() && newData.val().length < 1000"
+            },
+            "optionD": {
+              ".validate": "newData.isString() && newData.val().length < 1000"
+            },
+            "correct": {
+              ".validate": "newData.val() == 'A' || newData.val() == 'B' || newData.val() == 'C' || newData.val() == 'D'"
+            },
+            "explanation": {
+              ".validate": "newData.isString() && newData.val().length < 5000"
+            },
+            "difficulty": {
+              ".validate": "newData.val() == 'Easy' || newData.val() == 'Medium' || newData.val() == 'Hard'"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "_deleted": {
+              ".validate": "newData.isBoolean()"
+            },
+            "_writerId": {
+              ".validate": "newData.isString()"
+            },
+            "_writerToken": {
+              ".validate": "newData.isString()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "results": {
+      "$studentId": {
+        ".read": true,
+        ".write": "newData.exists() && ((newData.child('_writerToken').val() != null && root.child('studentSessions').child($studentId).child('token').val() == newData.child('_writerToken').val() && root.child('studentSessions').child($studentId).child('expiresAt').val() > now) || (newData.child('_adminId').val() != null && newData.child('_adminToken').val() != null && root.child('adminSessions').child(newData.child('_adminId').val()).child('token').val() == newData.child('_adminToken').val() && root.child('adminSessions').child(newData.child('_adminId').val()).child('expiresAt').val() > now))",
+        "$attemptId": {
+          ".validate": "newData.hasChildren(['type','score','total','scorePct'])",
+          "type": {
+            ".validate": "newData.val() == 'diagnostic' || newData.val() == 'practice' || newData.val() == 'mock'"
+          },
+          "score": {
+            ".validate": "newData.isNumber()"
+          },
+          "total": {
+            ".validate": "newData.isNumber()"
+          },
+          "scorePct": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "startedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "finishedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "completed": {
+            ".validate": "newData.val() == true"
+          },
+          "mockQuestionCount": {
+            ".validate": "newData.val() == null || (newData.isNumber() && (newData.val() == 20 || newData.val() == 30 || newData.val() == 40))"
+          },
+          "_writerToken": {
+            ".validate": "newData.isString()"
+          },
+          "_adminId": {
+            ".validate": "newData.isString()"
+          },
+          "_adminToken": {
+            ".validate": "newData.isString()"
+          }
+        }
+      }
+    },
+    "studentCredentials": {
+      ".read": false,
+      "$studentId": {
+        ".read": false,
+        ".write": "newData.exists() && newData.child('_writerId').val() != null && newData.child('_writerToken').val() != null && root.child('adminSessions').child(newData.child('_writerId').val()).child('token').val() == newData.child('_writerToken').val() && root.child('adminSessions').child(newData.child('_writerId').val()).child('expiresAt').val() > now",
+        ".validate": "newData.hasChildren(['passwordHash'])",
+        "passwordHash": {
+          ".validate": "newData.isString() && newData.val().length == 64"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "_writerId": {
+          ".validate": "newData.isString()"
+        },
+        "_writerToken": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "studentSessions": {
+      "$studentId": {
+        ".read": false,
+        ".write": "newData.exists() && ((newData.child('attemptHash').val() != null && newData.child('attemptHash').val() == root.child('studentCredentials').child($studentId).child('passwordHash').val()) || (newData.child('_writerToken').val() != null && root.child('studentSessions').child($studentId).child('token').val() == newData.child('_writerToken').val()))",
+        ".validate": "newData.hasChildren(['token','expiresAt'])",
+        "token": {
+          ".validate": "newData.isString() && newData.val().length >= 20"
+        },
+        "expiresAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "attemptHash": {
+          ".validate": "newData.isString() && newData.val().length == 64"
+        },
+        "deviceInfo": {
+          "$other": {
+            ".validate": true
+          }
+        },
+        "_writerToken": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "resultRequests": {
+      ".read": true,
+      "$requestId": {
+        ".read": true,
+        ".write": "(!data.exists() && newData.child('status').val() == 'pending' && newData.child('_studentToken').val() != null && root.child('studentSessions').child(newData.child('studentId').val()).child('token').val() == newData.child('_studentToken').val() && root.child('studentSessions').child(newData.child('studentId').val()).child('expiresAt').val() > now) || (newData.exists() && newData.child('_writerId').val() != null && newData.child('_writerToken').val() != null && root.child('adminSessions').child(newData.child('_writerId').val()).child('token').val() == newData.child('_writerToken').val() && root.child('adminSessions').child(newData.child('_writerId').val()).child('expiresAt').val() > now)",
+        ".validate": "newData.hasChildren(['studentId','requestedAt','status'])",
+        "studentId": {
+          ".validate": "newData.isString()"
+        },
+        "studentName": {
+          ".validate": "newData.isString()"
+        },
+        "studentEmail": {
+          ".validate": "newData.isString()"
+        },
+        "requestedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "status": {
+          ".validate": "newData.val() == 'pending' || newData.val() == 'approved' || newData.val() == 'rejected'"
+        },
+        "_writerId": {
+          ".validate": "newData.isString()"
+        },
+        "_writerToken": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

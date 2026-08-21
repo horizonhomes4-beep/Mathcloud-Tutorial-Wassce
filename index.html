@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="description" content="MathCloud Tutorial WASSCE self-tutoring, diagnostic checks, practice tests and mock examinations for Nigerian students.">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="MathCloud Tutorial — WASSCE Self-Tutoring Platform">
+<meta property="og:description" content="WASSCE preparation with diagnostics, practice, notes and mock examinations.">
+<meta property="og:image" content="assets/logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MathCloud Tutorial — WASSCE Self-Tutoring Platform</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:radial-gradient(1100px 500px at 15% -10%, rgba(245,166,35,.10), transparent),
+               radial-gradient(900px 500px at 110% 10%, rgba(59,130,246,.08), transparent), var(--bg);}
+  .auth-card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:28px;box-shadow:var(--shadow);}
+  .auth-logo{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:6px;}
+  .auth-logo .brand-badge{width:56px;height:56px;border-radius:14px;font-size:22px;margin-bottom:10px;}
+  .auth-logo h1{font-size:20px;margin-bottom:2px;}
+  .tabs{display:flex;background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:4px;margin:18px 0 4px;}
+  .tabs button{flex:1;padding:9px;border-radius:8px;border:0;background:transparent;color:var(--muted);font-weight:600;font-size:13.5px;cursor:pointer;}
+  .tabs button.active{background:var(--amber);color:#1a1200;}
+  .greet{color:var(--muted);font-size:13px;text-align:center;margin-top:2px;}
+  footer.foot{text-align:center;color:var(--muted-2);font-size:12px;margin-top:18px;}
+  .pw-row{position:relative;}
+  .pw-row button{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px;}
+</style>
+</head>
+<body>
+
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="brand-badge"><img src="assets/logo.png" onerror="this.parentElement.textContent='MC'"></div>
+      <h1>MathCloud Tutorial</h1>
+      <div class="greet" id="greetLine">WASSCE self-tutoring &amp; diagnostics platform</div>
+    </div>
+
+    <!-- Student login only — this is the page students, parents, and the general
+         public land on. Admin sign-in intentionally has no link from here at all;
+         it lives at admin-login.html, an unlisted URL only you know about. -->
+    <form id="studentForm" onsubmit="return false;">
+      <label>Email address</label>
+      <input type="email" id="sEmail" autocomplete="username" placeholder="you@example.com" required>
+      <label>Password</label>
+      <div class="pw-row">
+        <input type="password" id="sPassword" autocomplete="current-password" placeholder="••••••••" required>
+        <button type="button" onclick="togglePw('sPassword',this)">Show</button>
+      </div>
+      <button class="btn btn-primary btn-block" style="margin-top:18px" id="sLoginBtn" onclick="studentLogin()">Log in</button>
+      <p style="text-align:center;font-size:12.5px;margin-top:12px">Forgotten your password or locked out of your device? <a href="#" style="color:var(--amber)" onclick="mcContactModal('Need help accessing your account? Contact MathCloud Tutorial below.');return false;">Contact us</a></p>
+    </form>
+
+    <footer class="foot">© <span id="yr"></span> MathCloud Tutorial · Owner: Marshall Jacob</footer>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="assets/firebase-config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.getElementById("yr").textContent = new Date().getFullYear();
+document.getElementById("greetLine").textContent = mcGreeting() + " — WASSCE self-tutoring & diagnostics platform";
+
+function togglePw(id, btn){
+  const el = document.getElementById(id);
+  const show = el.type === "password";
+  el.type = show ? "text" : "password";
+  btn.textContent = show ? "Hide" : "Show";
+}
+
+async function studentLogin(){
+  const email = document.getElementById("sEmail").value.trim().toLowerCase();
+  const password = document.getElementById("sPassword").value;
+  if (!email || !password) return;
+  const btn = document.getElementById("sLoginBtn");
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Signing in…';
+  try{
+    const indexSnap = await db.ref("settings/studentIndex/" + mcDbKey(email)).once("value");
+    if (!indexSnap.exists()){
+      await mcAlert("No student account was found with that email. Please check your details or contact MathCloud Tutorial.", {icon:"error", title:"Account not found"});
+      return;
+    }
+    const studentId = indexSnap.val();
+    const studentSnap = await db.ref("students/"+studentId).once("value");
+    if (!studentSnap.exists()){
+      await mcAlert("This student account is not available. Please contact MathCloud Tutorial.", {icon:"error", title:"Account unavailable"});
+      return;
+    }
+    const student = studentSnap.val();
+    if (student.status === "suspended"){
+      await mcAlert("Your account has been suspended. Please contact MathCloud Tutorial for assistance.", {icon:"error", title:"Account suspended"});
+      return;
+    }
+
+    // Password verification is performed by an RTDB rule against the private
+    // studentCredentials node. The password hash is no longer exposed in the
+    // public student profile or in browser-readable data.
+    const attemptHash = await mcHash(password);
+    const token = mcRandomToken();
+    const expiresAt = Date.now() + (12 * 60 * 60 * 1000);
+    try{
+      await db.ref("studentSessions/"+studentId).set({
+        attemptHash, token, expiresAt, deviceInfo: mcDeviceInfo()
+      });
+    }catch(e){
+      await mcAlert("Incorrect password. Please try again.", {icon:"error", title:"Login failed"});
+      return;
+    }
+
+    const myDevice = mcDeviceId();
+    const info = mcDeviceInfo();
+    if (!student.deviceId){
+      await db.ref("students/"+studentId).update({ deviceId: myDevice, deviceInfo: info, lastLogin: Date.now() });
+    } else if (student.deviceId !== myDevice){
+      await mcContactModal();
+      return;
+    } else {
+      await db.ref("students/"+studentId).update({ deviceInfo: info, lastLogin: Date.now() });
+    }
+
+    mcSession.setStudent(studentId);
+    sessionStorage.setItem("mc_student_session", JSON.stringify({
+      studentId, token, expiresAt, name: student.name || "", email: student.email || email
+    }));
+    window.location.href = "student.html";
+  }catch(err){
+    await mcAlert("Something went wrong connecting to MathCloud servers. Please check your connection and try again.", {icon:"error", title:"Connection error"});
+  }finally{
+    btn.disabled = false; btn.textContent = "Log in";
+  }
+}
+</script>
+</body>
+</html>

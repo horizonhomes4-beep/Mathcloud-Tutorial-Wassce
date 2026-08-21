@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin sign-in — MathCloud Tutorial</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:radial-gradient(1100px 500px at 15% -10%, rgba(245,166,35,.10), transparent), var(--bg);}
+  .auth-card{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:28px;box-shadow:var(--shadow);}
+  .auth-logo{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:6px;}
+  .auth-logo .brand-badge{width:56px;height:56px;border-radius:14px;font-size:22px;margin-bottom:10px;}
+  .pw-row{position:relative;}
+  .pw-row button{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px;}
+</style>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="brand-badge"><img src="assets/logo.png" onerror="this.parentElement.textContent='MC'" style="width:100%;height:100%;object-fit:cover;border-radius:14px"></div>
+      <h1 style="font-size:19px;margin-bottom:2px">Admin sign-in</h1>
+      <div class="muted" style="font-size:12.5px">MathCloud Tutorial console</div>
+    </div>
+    <form onsubmit="return false;" style="margin-top:16px">
+      <label>Admin email</label>
+      <input type="email" id="aEmail" autocomplete="username" placeholder="you@example.com" required>
+      <label>Password</label>
+      <div class="pw-row">
+        <input type="password" id="aPassword" autocomplete="current-password" placeholder="••••••••" required>
+        <button type="button" onclick="togglePw(this)">Show</button>
+      </div>
+      <button class="btn btn-primary btn-block" style="margin-top:18px" id="aLoginBtn" onclick="adminLogin()">Log in</button>
+    </form>
+  </div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="assets/firebase-config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+function togglePw(btn){
+  const el = document.getElementById("aPassword");
+  const show = el.type === "password";
+  el.type = show ? "text" : "password";
+  btn.textContent = show ? "Hide" : "Show";
+}
+async function adminLogin(){
+  const email = document.getElementById("aEmail").value.trim().toLowerCase();
+  const password = document.getElementById("aPassword").value;
+  if (!email || !password) return;
+  const btn = document.getElementById("aLoginBtn");
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Signing in…';
+  try{
+    // Realtime-Database-only session — see mcAdmin in app.js. The stored
+    // password hash is never sent to or readable by this page; the database
+    // itself confirms the match and only then hands back a session token.
+    await mcAdmin.login(email, password);
+    window.location.href = "admin.html";
+  }catch(err){
+    let msg = "Something went wrong connecting to MathCloud servers. Please check your connection and try again.";
+    if (err.message === "NOT_FOUND") msg = "No admin account found with that email. Run setup.html first if this is a brand new deployment.";
+    if (err.message === "BAD_PASSWORD") msg = "Incorrect email or password.";
+    await mcAlert(msg, {icon:"error", title:"Login failed"});
+  }finally{
+    btn.disabled = false; btn.textContent = "Log in";
+  }
+}
+</script>
+</body>
+</html>
